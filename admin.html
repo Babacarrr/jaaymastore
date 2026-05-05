@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jayma Store — Administration</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600;700&display=swap');
+  :root {
+    --green:#0A5C2F; --green-mid:#0E7A3E; --green-light:#E8F5EE;
+    --yellow:#F5C518; --white:#FFFFFF; --off-white:#F7FAF8;
+    --text:#0D1F15; --text-muted:#4A6755; --border:#D2E8DA;
+    --red:#DC2626; --red-light:#FEE2E2;
+    --sw:240px;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'DM Sans',sans-serif;background:var(--off-white);color:var(--text);-webkit-font-smoothing:antialiased;display:flex;min-height:100vh;}
+
+  /* SIDEBAR */
+  .sidebar{width:var(--sw);background:var(--green);position:fixed;top:0;left:0;bottom:0;display:flex;flex-direction:column;z-index:100;transition:transform .3s;}
+  .sb-brand{padding:22px 20px 18px;border-bottom:1px solid rgba(255,255,255,.12);display:flex;align-items:center;gap:12px;}
+  .sb-logo{width:36px;height:36px;background:var(--yellow);border-radius:9px;display:flex;align-items:center;justify-content:center;font-family:'DM Serif Display',serif;font-size:20px;color:var(--green);flex-shrink:0;}
+  .sb-name{font-family:'DM Serif Display',serif;font-size:16px;color:#fff;line-height:1.2;}
+  .sb-sub{font-size:11px;color:rgba(255,255,255,.5);}
+  .sb-nav{flex:1;padding:14px 0;overflow-y:auto;}
+  .sb-label{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,.35);padding:12px 20px 5px;}
+  .nav-btn{display:flex;align-items:center;gap:11px;padding:11px 20px;color:rgba(255,255,255,.7);font-size:14px;font-weight:500;cursor:pointer;border-left:3px solid transparent;transition:all .18s;border:none;background:none;width:100%;text-align:left;font-family:'DM Sans',sans-serif;}
+  .nav-btn:hover{background:rgba(255,255,255,.08);color:#fff;}
+  .nav-btn.active{background:rgba(255,255,255,.12);color:#fff;border-left-color:var(--yellow);}
+  .sb-foot{padding:14px 20px;border-top:1px solid rgba(255,255,255,.1);font-size:11px;color:rgba(255,255,255,.35);}
+
+  /* TOPBAR */
+  .topbar{position:fixed;top:0;left:var(--sw);right:0;height:60px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 28px;z-index:90;box-shadow:0 1px 8px rgba(10,92,47,.05);}
+  .tb-left{display:flex;align-items:center;gap:14px;}
+  .page-title{font-family:'DM Serif Display',serif;font-size:20px;}
+  .tb-right{display:flex;align-items:center;gap:10px;}
+  .btn-sm{background:none;border:1px solid var(--border);padding:7px 12px;border-radius:6px;cursor:pointer;color:var(--text-muted);display:flex;align-items:center;gap:6px;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;transition:all .18s;}
+  .btn-sm:hover{border-color:var(--green);color:var(--green);background:var(--green-light);}
+  .btn-add{background:var(--green);color:#fff;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:600;font-size:13px;display:flex;align-items:center;gap:6px;transition:background .2s;}
+  .btn-add:hover{background:var(--green-mid);}
+  .burger{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:5px;border:none;background:none;}
+  .burger span{width:22px;height:2px;background:var(--text);border-radius:2px;display:block;}
+  .sb-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:99;}
+  .sb-overlay.open{display:block;}
+
+  /* MAIN */
+  .main{margin-left:var(--sw);padding-top:60px;flex:1;}
+  .content{padding:24px 28px;}
+
+  /* KPI */
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px;}
+  .kpi-card{background:#fff;border-radius:10px;padding:18px;border:1px solid var(--border);display:flex;align-items:center;gap:14px;}
+  .kpi-icon{width:44px;height:44px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .ki-g{background:var(--green-light);color:var(--green);}
+  .ki-y{background:#FFFBEA;color:#856404;}
+  .ki-r{background:var(--red-light);color:var(--red);}
+  .kpi-val{font-family:'DM Serif Display',serif;font-size:26px;line-height:1;margin-bottom:3px;}
+  .kpi-lbl{font-size:11px;color:var(--text-muted);font-weight:500;}
+
+  /* TOOLBAR */
+  .sec-hdr{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:16px;flex-wrap:wrap;gap:12px;}
+  .sec-title{font-family:'DM Serif Display',serif;font-size:22px;}
+  .sec-sub{font-size:13px;color:var(--text-muted);margin-top:2px;}
+  .toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;}
+  .search-wrap{display:flex;}
+  .search-inp{border:2px solid var(--border);border-right:none;border-radius:6px 0 0 6px;padding:9px 14px;font-family:'DM Sans',sans-serif;font-size:13px;outline:none;width:260px;transition:border-color .2s;}
+  .search-inp:focus{border-color:var(--green);}
+  .search-sbtn{background:var(--green);border:none;padding:9px 13px;border-radius:0 6px 6px 0;cursor:pointer;}
+  .filters{display:flex;gap:7px;flex-wrap:wrap;}
+  .fbtn{background:#fff;border:2px solid var(--border);border-radius:20px;padding:5px 14px;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;color:var(--text-muted);cursor:pointer;transition:all .18s;}
+  .fbtn:hover,.fbtn.active{background:var(--green);border-color:var(--green);color:#fff;}
+
+  /* TABLE */
+  .table-wrap{background:#fff;border-radius:10px;border:1px solid var(--border);overflow:hidden;}
+  .t-head{display:grid;grid-template-columns:56px 1fr 130px 110px 140px 150px;padding:11px 18px;background:var(--off-white);border-bottom:1px solid var(--border);gap:10px;}
+  .th{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);}
+  .t-row{display:grid;grid-template-columns:56px 1fr 130px 110px 140px 150px;padding:13px 18px;border-bottom:1px solid var(--border);align-items:center;gap:10px;transition:background .15s;}
+  .t-row:last-child{border-bottom:none;}
+  .t-row:hover{background:var(--off-white);}
+  .thumb{width:44px;height:44px;border-radius:7px;object-fit:cover;background:var(--green-light);}
+  .p-name{font-weight:600;font-size:14px;margin-bottom:2px;}
+  .p-cat{font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;}
+  .p-price{font-weight:700;font-size:14px;color:var(--green);}
+  .sp{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:20px;font-size:11px;font-weight:700;text-transform:uppercase;cursor:pointer;border:none;font-family:'DM Sans',sans-serif;transition:opacity .18s;letter-spacing:.3px;}
+  .sp:hover{opacity:.8;}
+  .sp-in{background:var(--green-light);color:var(--green);}
+  .sp-low{background:#FEF3C7;color:#D97706;}
+  .sp-out{background:var(--red-light);color:var(--red);}
+  .sp-dot{width:6px;height:6px;border-radius:50%;background:currentColor;}
+  .act{display:flex;gap:6px;}
+  .btn-e,.btn-d{border:none;padding:6px 12px;border-radius:5px;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;cursor:pointer;transition:all .18s;}
+  .btn-e{background:var(--green-light);color:var(--green);}
+  .btn-e:hover{background:var(--green);color:#fff;}
+  .btn-d{background:var(--red-light);color:var(--red);}
+  .btn-d:hover{background:var(--red);color:#fff;}
+
+  /* MODAL */
+  .m-ov{display:none;position:fixed;inset:0;background:rgba(10,31,21,.6);z-index:300;align-items:center;justify-content:center;padding:20px;}
+  .m-ov.open{display:flex;}
+  .m-box{background:#fff;border-radius:14px;width:100%;max-width:500px;max-height:90vh;overflow:hidden;display:flex;flex-direction:column;animation:popIn .22s ease;}
+  @keyframes popIn{from{transform:scale(.93) translateY(8px);opacity:0;}to{transform:scale(1) translateY(0);opacity:1;}}
+  .m-head{background:var(--green);padding:16px 22px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+  .m-head h3{font-family:'DM Serif Display',serif;font-size:18px;color:#fff;}
+  .m-close{background:none;border:none;color:rgba(255,255,255,.65);font-size:22px;cursor:pointer;transition:color .2s;line-height:1;}
+  .m-close:hover{color:#fff;}
+  .m-body{padding:22px;overflow-y:auto;flex:1;}
+  .fg{margin-bottom:16px;}
+  .fl{display:block;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;}
+  .fi,.fs{width:100%;border:2px solid var(--border);border-radius:7px;padding:10px 13px;font-family:'DM Sans',sans-serif;font-size:14px;color:var(--text);outline:none;transition:border-color .2s;background:#fff;}
+  .fi:focus,.fs:focus{border-color:var(--green);}
+  .fr2{display:grid;grid-template-columns:1fr 1fr;gap:13px;}
+  .stock-sel{display:flex;gap:8px;}
+  .sopt{flex:1;border:2px solid var(--border);border-radius:7px;padding:9px;text-align:center;cursor:pointer;transition:all .18s;font-size:13px;font-weight:600;color:var(--text-muted);}
+  .sopt:hover{border-color:var(--green);}
+  .sopt.s-in{border-color:var(--green);background:var(--green-light);color:var(--green);}
+  .sopt.s-low{border-color:#D97706;background:#FEF3C7;color:#D97706;}
+  .sopt.s-out{border-color:var(--red);background:var(--red-light);color:var(--red);}
+  .img-prev{width:100%;height:130px;border-radius:7px;object-fit:cover;border:2px solid var(--border);background:var(--green-light);display:block;margin-top:8px;}
+  .m-foot{padding:14px 22px;border-top:1px solid var(--border);display:flex;gap:9px;justify-content:flex-end;flex-shrink:0;}
+  .btn-cancel{background:#fff;color:var(--text);border:2px solid var(--border);padding:9px 20px;border-radius:6px;font-family:'DM Sans',sans-serif;font-weight:600;font-size:14px;cursor:pointer;transition:all .18s;}
+  .btn-cancel:hover{border-color:var(--green);color:var(--green);}
+  .btn-save{background:var(--green);color:#fff;border:none;padding:9px 26px;border-radius:6px;font-family:'DM Sans',sans-serif;font-weight:700;font-size:14px;cursor:pointer;transition:background .2s;}
+  .btn-save:hover{background:var(--green-mid);}
+
+  /* CONFIRM */
+  .c-ov{display:none;position:fixed;inset:0;background:rgba(10,31,21,.55);z-index:400;align-items:center;justify-content:center;padding:20px;}
+  .c-ov.open{display:flex;}
+  .c-box{background:#fff;border-radius:12px;padding:26px;max-width:360px;width:100%;text-align:center;animation:popIn .2s ease;}
+  .c-box h4{font-family:'DM Serif Display',serif;font-size:20px;margin-bottom:8px;}
+  .c-box p{font-size:13px;color:var(--text-muted);margin-bottom:20px;line-height:1.6;}
+  .c-btns{display:flex;gap:9px;}
+  .c-cancel{flex:1;background:#fff;border:2px solid var(--border);padding:10px;border-radius:6px;font-family:'DM Sans',sans-serif;font-weight:600;cursor:pointer;transition:all .18s;}
+  .c-cancel:hover{border-color:var(--green);color:var(--green);}
+  .c-del{flex:1;background:var(--red);color:#fff;border:none;padding:10px;border-radius:6px;font-family:'DM Sans',sans-serif;font-weight:700;cursor:pointer;}
+  .c-del:hover{background:#B91C1C;}
+
+  /* COMMANDES */
+  .cmd-card{background:#fff;border-radius:10px;border:1px solid var(--border);margin-bottom:14px;overflow:hidden;transition:box-shadow .2s;}
+  .cmd-card:hover{box-shadow:0 4px 20px rgba(10,92,47,.1);}
+  .cmd-card-head{padding:16px 20px;display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;cursor:pointer;}
+  .cmd-ref{font-family:'DM Serif Display',serif;font-size:17px;color:var(--text);}
+  .cmd-date{font-size:11px;color:var(--text-muted);margin-top:2px;}
+  .cmd-client{font-size:13px;font-weight:600;margin-top:4px;}
+  .cmd-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px;}
+  .cmd-total{font-weight:700;font-size:15px;color:var(--green);}
+  .cmd-badge{padding:4px 12px;border-radius:20px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
+  .cb-recue{background:rgba(245,197,24,.15);color:#856404;}
+  .cb-preparation{background:#EFF6FF;color:#1D4ED8;}
+  .cb-livraison{background:#FFF7ED;color:#C2410C;}
+  .cb-livree{background:var(--green-light);color:var(--green);}
+  .cmd-body{display:none;border-top:1px solid var(--border);padding:16px 20px;}
+  .cmd-body.open{display:block;}
+  .cmd-articles{margin-bottom:16px;}
+  .cmd-art-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;}
+  .cmd-art-row:last-child{border-bottom:none;}
+  .cmd-art-img{width:36px;height:36px;border-radius:6px;object-fit:cover;background:var(--green-light);flex-shrink:0;}
+  .cmd-art-name{flex:1;font-weight:600;}
+  .cmd-art-qty{color:var(--text-muted);}
+  .cmd-art-price{font-weight:700;color:var(--green);}
+  .cmd-info-row{display:flex;gap:20px;flex-wrap:wrap;margin-bottom:16px;}
+  .cmd-info-item{font-size:12px;}
+  .cmd-info-label{color:var(--text-muted);margin-bottom:2px;font-size:10px;text-transform:uppercase;letter-spacing:1px;font-weight:700;}
+  .cmd-info-val{font-weight:600;color:var(--text);}
+  .statut-btns{display:flex;gap:8px;flex-wrap:wrap;}
+  .btn-statut{border:2px solid var(--border);background:#fff;padding:7px 14px;border-radius:6px;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;cursor:pointer;transition:all .18s;color:var(--text-muted);}
+  .btn-statut:hover{border-color:var(--green);color:var(--green);background:var(--green-light);}
+  .btn-statut.current{background:var(--green);border-color:var(--green);color:#fff;cursor:default;}
+  /* TOAST */
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(70px);background:var(--green);color:#fff;padding:11px 22px;border-radius:6px;font-weight:600;font-size:13px;z-index:500;transition:transform .3s;white-space:nowrap;border-left:4px solid var(--yellow);box-shadow:0 6px 24px rgba(10,92,47,.25);}
+  .toast.show{transform:translateX(-50%) translateY(0);}
+
+  /* RESPONSIVE */
+  @media(max-width:1100px){
+    .kpi-grid{grid-template-columns:repeat(2,1fr);}
+    .t-head{grid-template-columns:48px 1fr 110px 120px 140px;}
+    .t-row{grid-template-columns:48px 1fr 110px 120px 140px;}
+    .t-head .th:nth-child(3),.t-row>*:nth-child(3){display:none;}
+  }
+  @media(max-width:768px){
+    :root{--sw:0px;}
+    .sidebar{transform:translateX(-240px);}
+    .sidebar.open{transform:translateX(0);width:240px;}
+    .topbar{left:0;padding:0 16px;}
+    .main{margin-left:0;}
+    .content{padding:16px;}
+    .burger{display:flex;}
+    .kpi-grid{grid-template-columns:1fr 1fr;gap:10px;}
+    .t-head{display:none;}
+    .t-row{grid-template-columns:44px 1fr auto;padding:12px 14px;}
+    .t-row>*:nth-child(n+3){display:none;}
+    .t-row .act{display:flex;}
+    .fr2{grid-template-columns:1fr;}
+    .toolbar{flex-direction:column;align-items:flex-start;}
+    .search-inp{width:200px;}
+  }
+</style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sb-brand">
+    <div class="sb-logo">J</div>
+    <div><div class="sb-name">Jayma Store</div><div class="sb-sub">Administration</div></div>
+  </div>
+  <nav class="sb-nav">
+    <div class="sb-label">Principal</div>
+    <button class="nav-btn active" id="nav-produits" onclick="showPage('produits')">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="7" height="7"/><rect x="15" y="3" width="7" height="7"/><rect x="2" y="14" width="7" height="7"/><rect x="15" y="14" width="7" height="7"/></svg>
+      Produits &amp; Stocks
+    </button>
+    <button class="nav-btn" id="nav-commandes" onclick="showPage('commandes')">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+      Commandes
+      <span style="margin-left:auto;background:var(--yellow);color:var(--green);font-size:10px;font-weight:800;padding:2px 7px;border-radius:20px" id="cmd-badge-nav">0</span>
+    </button>
+    <div class="sb-label" style="margin-top:8px">Rayons</div>
+    <div id="sb-cats">
+      <!-- Rempli dynamiquement -->
+    </div>
+  </nav>
+  <div class="sb-foot">jayma.sn · v1.0</div>
+</aside>
+
+<div class="sb-overlay" id="sb-overlay" onclick="closeSidebar()"></div>
+
+<div class="topbar">
+  <div class="tb-left">
+    <button class="burger" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
+    <div class="page-title" id="page-title">Produits &amp; Stocks</div>
+  </div>
+  <div class="tb-right">
+    <button class="btn-sm" onclick="window.open('jayma_store.html','_blank')">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+      Voir la boutique
+    </button>
+    <button class="btn-add" onclick="openModal()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Ajouter un produit
+    </button>
+  </div>
+</div>
+
+<main class="main">
+  <div class="content">
+
+    <div id="page-produits">
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-icon ki-g"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="7" height="7"/><rect x="15" y="3" width="7" height="7"/><rect x="2" y="14" width="7" height="7"/><rect x="15" y="14" width="7" height="7"/></svg></div><div><div class="kpi-val" id="kpi-total">—</div><div class="kpi-lbl">Total produits</div></div></div>
+        <div class="kpi-card"><div class="kpi-icon ki-g"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></div><div><div class="kpi-val" id="kpi-in">—</div><div class="kpi-lbl">En stock</div></div></div>
+        <div class="kpi-card"><div class="kpi-icon ki-y"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div><div><div class="kpi-val" id="kpi-low">—</div><div class="kpi-lbl">Stock limité</div></div></div>
+        <div class="kpi-card"><div class="kpi-icon ki-r"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg></div><div><div class="kpi-val" id="kpi-out">—</div><div class="kpi-lbl">Épuisés</div></div></div>
+      </div>
+
+      <div class="sec-hdr">
+        <div><div class="sec-title">Catalogue produits</div><div class="sec-sub" id="prod-sub">Chargement...</div></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-wrap">
+          <input class="search-inp" id="search-inp" placeholder="Rechercher…" oninput="renderTable()" />
+          <button class="search-sbtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
+        </div>
+        <div class="filters" id="filters-bar">
+          <!-- Rempli dynamiquement -->
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <div class="t-head">
+          <div class="th">Photo</div><div class="th">Produit</div>
+          <div class="th">Catégorie</div><div class="th">Prix</div>
+          <div class="th">Stock</div><div class="th">Actions</div>
+        </div>
+        <div id="prod-list"><div style="padding:40px;text-align:center;color:var(--text-muted)">Connexion à Firebase...</div></div>
+      </div>
+    </div>
+
+    <div id="page-commandes" style="display:none">
+      <div class="sec-hdr">
+        <div><div class="sec-title">Commandes</div><div class="sec-sub" id="cmd-sub">Chargement...</div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap" id="cmd-filters">
+          <button class="fbtn active" onclick="filterCmd(this,'all')">Toutes</button>
+          <button class="fbtn" onclick="filterCmd(this,'recue')">Reçues</button>
+          <button class="fbtn" onclick="filterCmd(this,'preparation')">En préparation</button>
+          <button class="fbtn" onclick="filterCmd(this,'livraison')">En livraison</button>
+          <button class="fbtn" onclick="filterCmd(this,'livree')">Livrées</button>
+        </div>
+      </div>
+      <div id="cmd-list"><div style="padding:40px;text-align:center;color:var(--text-muted)">Connexion à Firebase...</div></div>
+    </div>
+
+  </div>
+</main>
+
+<!-- MODAL PRODUIT -->
+<div class="m-ov" id="m-ov">
+  <div class="m-box">
+    <div class="m-head">
+      <h3 id="m-title">Nouveau produit</h3>
+      <button class="m-close" onclick="closeModal()">&#x2715;</button>
+    </div>
+    <div class="m-body">
+      <input type="hidden" id="edit-idx" value="-1" />
+      <div class="fr2">
+        <div class="fg">
+          <label class="fl">Nom du produit</label>
+          <input class="fi" id="f-name" placeholder="Ex : Boubou brodé" />
+        </div>
+        <div class="fg">
+          <label class="fl">Catégorie</label>
+          <select class="fs" id="f-cat"></select>
+        </div>
+      </div>
+      <div class="fg">
+        <label class="fl">Prix (FCFA)</label>
+        <input class="fi" id="f-price" type="number" placeholder="Ex : 12500" min="1" />
+      </div>
+      <div class="fg">
+        <label class="fl">Statut du stock</label>
+        <div class="stock-sel">
+          <div class="sopt s-in" id="sopt-in" onclick="selectStock('in')">En stock</div>
+          <div class="sopt" id="sopt-low" onclick="selectStock('low')">Stock limité</div>
+          <div class="sopt" id="sopt-out" onclick="selectStock('out')">Épuisé</div>
+        </div>
+        <input type="hidden" id="f-stock" value="in" />
+      </div>
+      <div class="fg">
+        <label class="fl">URL de l'image</label>
+        <input class="fi" id="f-img" placeholder="https://…" oninput="previewImg()" />
+        <img id="img-prev" class="img-prev" src="" alt="" style="display:none" onerror="this.style.display='none'" />
+      </div>
+    </div>
+    <div class="m-foot">
+      <button class="btn-cancel" onclick="closeModal()">Annuler</button>
+      <button class="btn-save" onclick="saveProduct()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM SUPPRESSION -->
+<div class="c-ov" id="c-ov">
+  <div class="c-box">
+    <h4>Supprimer ce produit ?</h4>
+    <p id="c-text">Cette action est irréversible.</p>
+    <div class="c-btns">
+      <button class="c-cancel" onclick="closeConfirm()">Annuler</button>
+      <button class="c-del" onclick="confirmDelete()">Supprimer</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- FIREBASE -->
+<script type="module">
+import { initializeApp }                                        from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, onValue, set, remove, push, update } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+// ── Config ────────────────────────────────────────────────
+const app = initializeApp({
+  apiKey:            "AIzaSyBtWrwfJn3KmbluhSsjyvv8Xf6UXqLvXr4",
+  authDomain:        "jaayma-store.firebaseapp.com",
+  databaseURL:       "https://jaayma-store-default-rtdb.firebaseio.com",
+  projectId:         "jaayma-store",
+  storageBucket:     "jaayma-store.firebasestorage.app",
+  messagingSenderId: "318081337081",
+  appId:             "1:318081337081:web:e94e28b08ddbce4a0c8428"
+});
+const db = getDatabase(app);
+
+// ── État global ───────────────────────────────────────────
+const CATS = {
+  habits: { label:'Habits & Mode', icon:'👗' },
+  tissus: { label:'Tissus',        icon:'🧵' },
+  alim:   { label:'Alimentation',  icon:'🛒' },
+  resto:  { label:'Restauration',  icon:'🍔' }
+};
+const STOCK_LABELS = { in:'En stock', low:'Stock limité', out:'Épuisé' };
+let products      = [];
+let currentFilter = 'all';
+let deleteIdx     = -1;
+
+// ── Helpers ───────────────────────────────────────────────
+function catLabel(id){ return CATS[id] ? CATS[id].label : id; }
+function catIcon(id){  return CATS[id] ? CATS[id].icon  : '📦'; }
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ── Rendu de la table ─────────────────────────────────────
+function renderTable(){
+  const search = document.getElementById('search-inp').value.toLowerCase();
+  const list   = document.getElementById('prod-list');
+  const stockFilters = ['in','low','out'];
+
+  const filtered = products.filter(p => {
+    const matchS = p.name.toLowerCase().includes(search) || catLabel(p.cat).toLowerCase().includes(search);
+    const matchF = currentFilter === 'all' ? true
+      : stockFilters.includes(currentFilter) ? p.stock === currentFilter
+      : p.cat === currentFilter;
+    return matchS && matchF;
+  });
+
+  document.getElementById('prod-sub').textContent =
+    filtered.length + ' produit' + (filtered.length > 1 ? 's' : '');
+
+  list.innerHTML = filtered.length === 0
+    ? '<div style="padding:40px;text-align:center;color:var(--text-muted);font-size:14px">Aucun produit trouvé</div>'
+    : filtered.map(p => {
+        const idx = products.indexOf(p);
+        const sc  = p.stock === 'in' ? 'sp-in' : p.stock === 'low' ? 'sp-low' : 'sp-out';
+        return `<div class="t-row">
+          <img class="thumb" src="${p.img}" loading="lazy" onerror="this.style.background='#E8F5EE'" />
+          <div><div class="p-name">${p.name}</div><div class="p-cat">${catIcon(p.cat)} ${catLabel(p.cat)}</div></div>
+          <div class="p-cat">${catIcon(p.cat)} ${catLabel(p.cat)}</div>
+          <div class="p-price">${Number(p.price).toLocaleString('fr')} FCFA</div>
+          <button class="sp ${sc}" onclick="window._cycleStock(${idx})">
+            <span class="sp-dot"></span>${STOCK_LABELS[p.stock]}
+          </button>
+          <div class="act">
+            <button class="btn-e" onclick="window._openModal(${idx})">Modifier</button>
+            <button class="btn-d" onclick="window._askDelete(${idx})">Supprimer</button>
+          </div>
+        </div>`;
+      }).join('');
+
+  // KPIs
+  document.getElementById('kpi-total').textContent = products.length;
+  document.getElementById('kpi-in').textContent    = products.filter(p => p.stock === 'in').length;
+  document.getElementById('kpi-low').textContent   = products.filter(p => p.stock === 'low').length;
+  document.getElementById('kpi-out').textContent   = products.filter(p => p.stock === 'out').length;
+}
+
+// ── Rendu sidebar + filtres ───────────────────────────────
+function renderNav(){
+  // Sidebar catégories
+  document.getElementById('sb-cats').innerHTML =
+    Object.entries(CATS).map(([id, c]) =>
+      `<button class="nav-btn" onclick="window._filterNav('${id}')">${c.icon} ${c.label}</button>`
+    ).join('');
+
+  // Filtres pills
+  document.getElementById('filters-bar').innerHTML =
+    `<button class="fbtn ${currentFilter==='all'?'active':''}" onclick="window._setFilter(this,'all')">Tous</button>` +
+    Object.entries(CATS).map(([id,c]) =>
+      `<button class="fbtn ${currentFilter===id?'active':''}" onclick="window._setFilter(this,'${id}')">${c.icon} ${c.label}</button>`
+    ).join('') +
+    `<button class="fbtn ${currentFilter==='in'?'active':''}"  onclick="window._setFilter(this,'in')"  style="margin-left:6px">En stock</button>` +
+    `<button class="fbtn ${currentFilter==='low'?'active':''}" onclick="window._setFilter(this,'low')">Stock limité</button>` +
+    `<button class="fbtn ${currentFilter==='out'?'active':''}" onclick="window._setFilter(this,'out')">Épuisés</button>`;
+}
+
+// ── Remplir le select catégorie du modal ──────────────────
+function fillCatSelect(selectedId){
+  const sel = document.getElementById('f-cat');
+  sel.innerHTML = Object.entries(CATS)
+    .map(([id, c]) => `<option value="${id}" ${id===selectedId?'selected':''}>${c.icon} ${c.label}</option>`)
+    .join('');
+}
+
+// ── Firebase — écoute produits ────────────────────────────
+const productsRef = ref(db, 'products');
+onValue(productsRef, snap => {
+  const data = snap.val();
+  products = data
+    ? Object.entries(data).sort((a,b)=>(a[1].ordre||0)-(b[1].ordre||0)).map(([id,p])=>({...p,id}))
+    : [];
+  renderTable();
+  renderNav();
+});
+
+// ── Actions Firebase ──────────────────────────────────────
+function fbSave(idx, product){
+  if(idx === -1){
+    const r = push(productsRef);
+    set(r, { ...product, ordre: products.length });
+  } else {
+    update(ref(db, 'products/' + products[idx].id), product);
+  }
+}
+function fbDelete(idx){ remove(ref(db, 'products/' + products[idx].id)); }
+function fbStock(idx, stock){ update(ref(db, 'products/' + products[idx].id), { stock }); }
+
+// ══════════════════════════════════════════════════════════
+// ACTIONS UI — exposées sur window pour les onclick HTML
+// ══════════════════════════════════════════════════════════
+
+window._cycleStock = function(idx){
+  const next = { in:'low', low:'out', out:'in' };
+  const s = next[products[idx].stock];
+  fbStock(idx, s);
+  showToast('Stock → ' + STOCK_LABELS[s]);
+};
+
+window._setFilter = function(el, val){
+  currentFilter = val;
+  document.querySelectorAll('.fbtn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderTable();
+};
+
+window._filterNav = function(cat){
+  currentFilter = cat;
+  renderNav();
+  showPage('produits');
+  renderTable();
+  closeSidebar();
+};
+
+window._openModal = function(idx = -1){
+  document.getElementById('edit-idx').value = idx;
+  document.getElementById('m-title').textContent = idx === -1 ? 'Nouveau produit' : 'Modifier le produit';
+
+  if(idx === -1){
+    document.getElementById('f-name').value  = '';
+    document.getElementById('f-price').value = '';
+    document.getElementById('f-img').value   = '';
+    document.getElementById('img-prev').style.display = 'none';
+    fillCatSelect('habits'); // Catégories toujours disponibles (objet statique)
+    selectStock('in');
+  } else {
+    const p = products[idx];
+    document.getElementById('f-name').value  = p.name;
+    document.getElementById('f-price').value = p.price;
+    document.getElementById('f-img').value   = p.img;
+    fillCatSelect(p.cat);
+    selectStock(p.stock);
+    const prev = document.getElementById('img-prev');
+    prev.src = p.img; prev.style.display = 'block';
+  }
+
+  document.getElementById('m-ov').classList.add('open');
+  document.body.style.overflow = 'hidden';
+};
+
+window._askDelete = function(idx){
+  deleteIdx = idx;
+  document.getElementById('c-text').textContent = 'Supprimer "' + products[idx].name + '" ? Cette action est irréversible.';
+  document.getElementById('c-ov').classList.add('open');
+};
+
+// ── Fonctions appelées depuis HTML ────────────────────────
+window.openModal    = () => window._openModal(-1);
+window.closeModal   = ()  => { document.getElementById('m-ov').classList.remove('open'); document.body.style.overflow=''; };
+window.closeConfirm = ()  => { document.getElementById('c-ov').classList.remove('open'); deleteIdx = -1; };
+
+window.confirmDelete = function(){
+  if(deleteIdx === -1) return;
+  const name = products[deleteIdx].name;
+  fbDelete(deleteIdx);
+  window.closeConfirm();
+  showToast(name + ' supprimé');
+};
+
+window.saveProduct = function(){
+  const idx   = parseInt(document.getElementById('edit-idx').value);
+  const name  = document.getElementById('f-name').value.trim();
+  const cat   = document.getElementById('f-cat').value;
+  const price = parseInt(document.getElementById('f-price').value);
+  const stock = document.getElementById('f-stock').value;
+  const img   = document.getElementById('f-img').value.trim();
+  if(!name)            { showToast('Le nom est obligatoire');   return; }
+  if(!price || price<1){ showToast('Le prix est obligatoire');  return; }
+  if(!img)             { showToast("L'image est obligatoire");  return; }
+  fbSave(idx, { name, cat, price, stock, img });
+  showToast(idx === -1 ? name + ' ajouté !' : name + ' mis à jour !');
+  window.closeModal();
+};
+
+window.selectStock = function(val){
+  document.getElementById('f-stock').value = val;
+  ['in','low','out'].forEach(s => {
+    document.getElementById('sopt-' + s).className = 'sopt' + (s===val ? ' s-'+s : '');
+  });
+};
+
+window.previewImg = function(){
+  const url  = document.getElementById('f-img').value.trim();
+  const prev = document.getElementById('img-prev');
+  if(url){ prev.src = url; prev.style.display = 'block'; }
+  else   { prev.style.display = 'none'; }
+};
+
+window.showPage = function(page){
+  document.getElementById('page-produits').style.display  = page==='produits'  ? 'block' : 'none';
+  document.getElementById('page-commandes').style.display = page==='commandes' ? 'block' : 'none';
+  document.getElementById('page-title').textContent = page==='produits' ? 'Produits & Stocks' : 'Commandes';
+  document.getElementById('nav-produits').classList.toggle('active',  page==='produits');
+  document.getElementById('nav-commandes').classList.toggle('active', page==='commandes');
+  closeSidebar();
+};
+
+function toggleSidebar(){
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sb-overlay').classList.toggle('open');
+  document.body.style.overflow = document.getElementById('sidebar').classList.contains('open') ? 'hidden' : '';
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sb-overlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+window.toggleSidebar = toggleSidebar;
+window.closeSidebar  = closeSidebar;
+function selectStock(val){ window.selectStock(val); }
+
+// ── COMMANDES ─────────────────────────────────────────────
+const STATUTS = ['recue','preparation','livraison','livree'];
+const STATUT_LABELS = {
+  recue:'Reçue', preparation:'En préparation',
+  livraison:'En livraison', livree:'Livrée'
+};
+const STATUT_BADGES = {
+  recue:'cb-recue', preparation:'cb-preparation',
+  livraison:'cb-livraison', livree:'cb-livree'
+};
+const PAY_LABELS = { wave:'Wave Money', om:'Orange Money', cash:'Espèces à la livraison' };
+
+let commandes    = [];
+let cmdFilter    = 'all';
+let openCmdRef   = null; // Pour l'accordéon
+
+const commandesRef = ref(db, 'commandes');
+onValue(commandesRef, snap => {
+  const data = snap.val();
+  commandes = data
+    ? Object.entries(data).sort((a,b) => (b[1].date||'').localeCompare(a[1].date||'')).map(([id,c]) => ({...c,id}))
+    : [];
+  renderCommandes();
+});
+
+function renderCommandes(){
+  const list = document.getElementById('cmd-list');
+  if(!list) return;
+
+  const filtered = cmdFilter === 'all' ? commandes : commandes.filter(c => c.statut === cmdFilter);
+  const pending = commandes.filter(c=>c.statut==='recue').length;
+  const badge = document.getElementById('cmd-badge-nav');
+  if(badge){ badge.textContent=pending; badge.style.display=pending>0?'inline':'none'; }
+  document.getElementById('cmd-sub').textContent = filtered.length + ' commande' + (filtered.length > 1 ? 's' : '');
+
+  if(filtered.length === 0){
+    list.innerHTML = '<div style="background:#fff;border-radius:10px;border:1px solid var(--border);padding:52px;text-align:center;color:var(--text-muted);font-size:14px">Aucune commande' + (cmdFilter!=='all' ? ' dans cette catégorie' : '') + '</div>';
+    return;
+  }
+
+  list.innerHTML = filtered.map(cmd => {
+    const st   = cmd.statut || 'recue';
+    const cl   = cmd.client || {};
+    const arts = cmd.articles || [];
+    const isOpen = openCmdRef === cmd.id;
+    const artRows = arts.map(a => `
+      <div class="cmd-art-row">
+        <img class="cmd-art-img" src="${a.img||''}" onerror="this.style.background='#E8F5EE'" />
+        <span class="cmd-art-name">${a.nom||a.name||'—'}</span>
+        <span class="cmd-art-qty">x${a.qte||a.qty||1}</span>
+        <span class="cmd-art-price">${Number(a.prix||a.price||0).toLocaleString('fr')} FCFA</span>
+      </div>`).join('');
+
+    const statutBtns = STATUTS.map(s =>
+      `<button class="btn-statut ${st===s?'current':''}" onclick="window.changerStatut('${cmd.id}','${s}')">${STATUT_LABELS[s]}</button>`
+    ).join('');
+
+    return `<div class="cmd-card">
+      <div class="cmd-card-head" onclick="window.toggleCmd('${cmd.id}')">
+        <div>
+          <div class="cmd-ref">#${cmd.id}</div>
+          <div class="cmd-date">${cmd.date || '—'}</div>
+          <div class="cmd-client">${cl.nom||'—'} · ${cl.tel||'—'}</div>
+        </div>
+        <div class="cmd-right">
+          <span class="cmd-total">${Number(cmd.total||0).toLocaleString('fr')} FCFA</span>
+          <span class="cmd-badge ${STATUT_BADGES[st]}">${STATUT_LABELS[st]}</span>
+        </div>
+      </div>
+      <div class="cmd-body ${isOpen?'open':''}" id="cmd-body-${cmd.id}">
+        <div class="cmd-info-row">
+          <div class="cmd-info-item"><div class="cmd-info-label">Adresse</div><div class="cmd-info-val">${cl.adresse||'—'}, Louga</div></div>
+          <div class="cmd-info-item"><div class="cmd-info-label">Créneau</div><div class="cmd-info-val">${cl.heure||'—'}</div></div>
+          <div class="cmd-info-item"><div class="cmd-info-label">Paiement</div><div class="cmd-info-val">${PAY_LABELS[cmd.paiement]||cmd.paiement||'—'}</div></div>
+        </div>
+        <div class="cmd-articles">${artRows}</div>
+        <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px">Changer le statut</div>
+        <div class="statut-btns">${statutBtns}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+window.toggleCmd = function(id){
+  openCmdRef = openCmdRef === id ? null : id;
+  renderCommandes();
+};
+
+window.changerStatut = function(id, statut){
+  const now = new Date().toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  update(ref(db, 'commandes/' + id), {
+    statut,
+    ['timestamps.' + statut]: now
+  });
+  showToast('Statut → ' + STATUT_LABELS[statut]);
+};
+
+window.filterCmd = function(el, val){
+  cmdFilter = val;
+  document.querySelectorAll('#cmd-filters .fbtn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderCommandes();
+};
+
+// Fermer modals en cliquant dehors
+document.getElementById('m-ov').addEventListener('click', e => { if(e.target===document.getElementById('m-ov')) window.closeModal(); });
+document.getElementById('c-ov').addEventListener('click', e => { if(e.target===document.getElementById('c-ov')) window.closeConfirm(); });
+
+// Init nav
+renderNav();
+
+</script>
+</body>
+</html>
